@@ -1,4 +1,6 @@
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -99,9 +101,14 @@ public class Main {
 
                 if (executable != null) {
 
-                    parts[0] = executable.getAbsolutePath();
+                    List<String> command = new ArrayList<>();
+                    command.add(executable.getAbsolutePath());
 
-                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    for (int i = 1; i < parts.length; i++) {
+                        command.add(parts[i]);
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(command);
                     pb.inheritIO();
 
                     Process process = pb.start();
