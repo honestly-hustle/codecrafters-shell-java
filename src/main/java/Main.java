@@ -1,11 +1,14 @@
+import java.io.File;
 import java.util.Scanner;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+
             System.out.print("$ ");
 
             String input = scanner.nextLine();
@@ -13,27 +16,54 @@ public class Main {
 
             if (input.equals("exit")) {
                 break;
+            }
 
-            } else if (input.startsWith("echo ")) {
+            else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
+            }
 
-            } else if (parts[0].equals("type")) {
+            else if (parts[0].equals("type")) {
 
-                if (parts.length > 1) {
-                    String command = parts[1];
+                if (parts.length < 2)
+                    continue;
 
-                    if (command.equals("echo") ||
-                        command.equals("exit") ||
-                        command.equals("type")) {
+                String command = parts[1];
 
-                        System.out.println(command + " is a shell builtin");
+                if (command.equals("echo")
+                        || command.equals("exit")
+                        || command.equals("type")) {
 
-                    } else {
+                    System.out.println(command + " is a shell builtin");
+                }
+
+                else {
+
+                    String path = System.getenv("PATH");
+
+                    String[] directories = path.split(File.pathSeparator);
+
+                    boolean found = false;
+
+                    for (String dir : directories) {
+
+                        File file = new File(dir, command);
+
+                        if (file.exists() && file.canExecute()) {
+
+                            System.out.println(command + " is " + file.getAbsolutePath());
+
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (!found) {
                         System.out.println(command + ": not found");
                     }
                 }
+            }
 
-            } else {
+            else {
                 System.out.println(input + ": command not found");
             }
         }
