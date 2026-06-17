@@ -12,20 +12,35 @@ public class Main {
             System.out.print("$ ");
 
             String input = scanner.nextLine();
+
+            if (input.isEmpty()) {
+                continue;
+            }
+
             String[] parts = input.split(" ");
 
-            if (input.equals("exit")) {
+            // exit
+            if (parts[0].equals("exit")) {
                 break;
             }
 
-            else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+            // echo
+            else if (parts[0].equals("echo")) {
+                for (int i = 1; i < parts.length; i++) {
+                    System.out.print(parts[i]);
+                    if (i != parts.length - 1) {
+                        System.out.print(" ");
+                    }
+                }
+                System.out.println();
             }
 
+            // type
             else if (parts[0].equals("type")) {
 
-                if (parts.length < 2)
+                if (parts.length < 2) {
                     continue;
+                }
 
                 String command = parts[1];
 
@@ -34,12 +49,9 @@ public class Main {
                         || command.equals("type")) {
 
                     System.out.println(command + " is a shell builtin");
-                }
-
-                else {
+                } else {
 
                     String path = System.getenv("PATH");
-
                     String[] directories = path.split(File.pathSeparator);
 
                     boolean found = false;
@@ -49,9 +61,7 @@ public class Main {
                         File file = new File(dir, command);
 
                         if (file.exists() && file.canExecute()) {
-
                             System.out.println(command + " is " + file.getAbsolutePath());
-
                             found = true;
                             break;
                         }
@@ -63,9 +73,43 @@ public class Main {
                 }
             }
 
+            // External Programs
             else {
-                System.out.println(input + ": command not found");
+
+                String path = System.getenv("PATH");
+                String[] directories = path.split(File.pathSeparator);
+
+                File executable = null;
+
+                for (String dir : directories) {
+
+                    File file = new File(dir, parts[0]);
+
+                    if (file.exists() && file.canExecute()) {
+                        executable = file;
+                        break;
+                    }
+                }
+
+                if (executable != null) {
+
+                    ProcessBuilder pb = new ProcessBuilder(parts);
+
+                    pb.directory(executable.getParentFile());
+
+                    pb.inheritIO();
+
+                    Process process = pb.start();
+
+                    process.waitFor();
+
+                } else {
+
+                    System.out.println(parts[0] + ": command not found");
+                }
             }
         }
+
+        scanner.close();
     }
 }
