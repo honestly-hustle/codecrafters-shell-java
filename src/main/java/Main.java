@@ -35,20 +35,26 @@ public class Main {
                 System.out.println();
             }
 
+            // pwd
+            else if (parts[0].equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
             // type
             else if (parts[0].equals("type")) {
 
-                if (parts.length < 2) {
+                if (parts.length < 2)
                     continue;
-                }
 
                 String command = parts[1];
 
                 if (command.equals("echo")
                         || command.equals("exit")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
+
                 } else {
 
                     String path = System.getenv("PATH");
@@ -93,14 +99,12 @@ public class Main {
 
                 if (executable != null) {
 
+                    parts[0] = executable.getAbsolutePath();
+
                     ProcessBuilder pb = new ProcessBuilder(parts);
-
-                    pb.directory(executable.getParentFile());
-
                     pb.inheritIO();
 
                     Process process = pb.start();
-
                     process.waitFor();
 
                 } else {
