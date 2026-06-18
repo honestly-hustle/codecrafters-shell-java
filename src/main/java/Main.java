@@ -63,10 +63,11 @@ class Main {
 
             } else if (input.startsWith("cd ")) {
                 String target = input.substring(3);
-
                 Path newPath;
 
-                if (Paths.get(target).isAbsolute()) {
+                if (target.equals("~")) {
+                    newPath = Paths.get(System.getenv("HOME"));
+                } else if (Paths.get(target).isAbsolute()) {
                     newPath = Paths.get(target);
                 } else {
                     newPath = Paths.get(currentDirectory).resolve(target);
