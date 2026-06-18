@@ -2,6 +2,8 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -27,6 +29,38 @@ class Main {
         return null;
     }
 
+    private static List<String> parseInput(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+        boolean tokenStarted = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                tokenStarted = true;
+            } else if (Character.isWhitespace(c) && !inSingleQuotes) {
+                if (tokenStarted || current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                    tokenStarted = false;
+                }
+            } else {
+                current.append(c);
+                tokenStarted = true;
+            }
+        }
+
+        if (tokenStarted || current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -36,33 +70,52 @@ class Main {
             System.out.print("$ ");
 
             String input = scanner.nextLine();
+            List<String> parts = parseInput(input);
 
-            if (input.equals("exit")) {
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            String command = parts.get(0);
+
+            if (command.equals("exit")) {
                 break;
 
-            } else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
-
-            } else if (input.startsWith("type ")) {
-                String command = input.substring(5);
-
-                if (builtins.contains(command)) {
-                    System.out.println(command + " is a shell builtin");
+            } else if (command.equals("echo")) {
+                if (parts.size() > 1) {
+                    System.out.println(String.join(" ", parts.subList(1, parts.size())));
                 } else {
-                    String executable = findExecutable(command);
+                    System.out.println();
+                }
+
+            } else if (command.equals("type")) {
+                if (parts.size() < 2) {
+                    continue;
+                }
+
+                String target = parts.get(1);
+
+                if (builtins.contains(target)) {
+                    System.out.println(target + " is a shell builtin");
+                } else {
+                    String executable = findExecutable(target);
 
                     if (executable != null) {
-                        System.out.println(command + " is " + executable);
+                        System.out.println(target + " is " + executable);
                     } else {
-                        System.out.println(command + ": not found");
+                        System.out.println(target + ": not found");
                     }
                 }
 
-            } else if (input.equals("pwd")) {
+            } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
 
-            } else if (input.startsWith("cd ")) {
-                String target = input.substring(3);
+            } else if (command.equals("cd")) {
+                if (parts.size() < 2) {
+                    continue;
+                }
+
+                String target = parts.get(1);
                 Path newPath;
 
                 if (target.equals("~")) {
@@ -82,9 +135,6 @@ class Main {
                 }
 
             } else {
-                String[] parts = input.split(" ");
-                String command = parts[0];
-
                 String executable = findExecutable(command);
 
                 if (executable != null) {
