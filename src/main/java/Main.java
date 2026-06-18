@@ -34,20 +34,27 @@ class Main {
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
         boolean tokenStarted = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 tokenStarted = true;
-            } else if (Character.isWhitespace(c) && !inSingleQuotes) {
+
+            } else if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                tokenStarted = true;
+
+            } else if (Character.isWhitespace(c) && !inSingleQuotes && !inDoubleQuotes) {
                 if (tokenStarted || current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
                     tokenStarted = false;
                 }
+
             } else {
                 current.append(c);
                 tokenStarted = true;
