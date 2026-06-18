@@ -119,7 +119,7 @@ class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
         while (true) {
             System.out.print("$ ");
@@ -260,6 +260,9 @@ class Main {
                         System.out.println(error);
                     }
                 }
+
+            } else if (command.equals("jobs")) {
+                // Empty implementation for this stage.
 
             } else {
                 String executable = findExecutable(command);
