@@ -1,7 +1,9 @@
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -114,16 +116,49 @@ class Main {
                 continue;
             }
 
+            String outputFile = null;
+
+            for (int i = 0; i < parts.size(); i++) {
+                String token = parts.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
+                    if (i + 1 < parts.size()) {
+                        outputFile = parts.get(i + 1);
+                        parts = new ArrayList<>(parts.subList(0, i));
+                    }
+                    break;
+                }
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
             String command = parts.get(0);
 
             if (command.equals("exit")) {
                 break;
 
             } else if (command.equals("echo")) {
+                String output = "";
+
                 if (parts.size() > 1) {
-                    System.out.println(String.join(" ", parts.subList(1, parts.size())));
+                    output = String.join(" ", parts.subList(1, parts.size()));
+                }
+
+                if (outputFile != null) {
+                    try {
+                        Files.writeString(
+                                Paths.get(outputFile),
+                                output + System.lineSeparator(),
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.TRUNCATE_EXISTING
+                        );
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
                 } else {
-                    System.out.println();
+                    System.out.println(output);
                 }
 
             } else if (command.equals("type")) {
@@ -132,21 +167,52 @@ class Main {
                 }
 
                 String target = parts.get(1);
+                String output;
 
                 if (builtins.contains(target)) {
-                    System.out.println(target + " is a shell builtin");
+                    output = target + " is a shell builtin";
                 } else {
                     String executable = findExecutable(target);
 
                     if (executable != null) {
-                        System.out.println(target + " is " + executable);
+                        output = target + " is " + executable;
                     } else {
-                        System.out.println(target + ": not found");
+                        output = target + ": not found";
                     }
                 }
 
+                if (outputFile != null) {
+                    try {
+                        Files.writeString(
+                                Paths.get(outputFile),
+                                output + System.lineSeparator(),
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.TRUNCATE_EXISTING
+                        );
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    System.out.println(output);
+                }
+
             } else if (command.equals("pwd")) {
-                System.out.println(currentDirectory);
+                String output = currentDirectory;
+
+                if (outputFile != null) {
+                    try {
+                        Files.writeString(
+                                Paths.get(outputFile),
+                                output + System.lineSeparator(),
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.TRUNCATE_EXISTING
+                        );
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    System.out.println(output);
+                }
 
             } else if (command.equals("cd")) {
                 if (parts.size() < 2) {
@@ -179,7 +245,14 @@ class Main {
                     try {
                         ProcessBuilder processBuilder = new ProcessBuilder(parts);
                         processBuilder.directory(new File(currentDirectory));
-                        processBuilder.inheritIO();
+
+                        if (outputFile != null) {
+                            processBuilder.redirectOutput(new File(outputFile));
+                        } else {
+                            processBuilder.inheritIO();
+                        }
+
+                        processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
 
                         Process process = processBuilder.start();
                         process.waitFor();
