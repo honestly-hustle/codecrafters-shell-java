@@ -64,10 +64,18 @@ class Main {
             } else if (input.startsWith("cd ")) {
                 String target = input.substring(3);
 
-                Path path = Paths.get(target);
+                Path newPath;
 
-                if (Files.isDirectory(path)) {
-                    currentDirectory = path.toAbsolutePath().normalize().toString();
+                if (Paths.get(target).isAbsolute()) {
+                    newPath = Paths.get(target);
+                } else {
+                    newPath = Paths.get(currentDirectory).resolve(target);
+                }
+
+                newPath = newPath.normalize();
+
+                if (Files.isDirectory(newPath)) {
+                    currentDirectory = newPath.toAbsolutePath().toString();
                 } else {
                     System.out.println("cd: " + target + ": No such file or directory");
                 }
