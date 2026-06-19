@@ -28,6 +28,7 @@ public class Main {
     private static Path pwd = Paths.get(System.getProperty("user.dir"));
     private static String lastAmbiguousPrefix = null;
     private static List<String> lastAmbiguousMatches = new ArrayList<String>();
+    private static final List<BackgroundJob> backgroundJobs = new ArrayList<BackgroundJob>();
 
     public static void main(String[] args) throws Exception {
         Terminal terminal = TerminalBuilder.builder().system(true).build();
@@ -39,17 +40,110 @@ public class Main {
 
         while (true) {
             resetTabState();
+            reapFinishedJobs();
             String line = lineReader.readLine(PROMPT);
             if (line != null && !line.isEmpty()) {
-                if (line.indexOf('|') >= 0) {
-                    runPipeline(line);
+                String trimmed = line.trim();
+                boolean background = false;
+                if (trimmed.endsWith("&")) {
+                    background = true;
+                    trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
+                }
+
+                if (trimmed.isEmpty()) {
+                    continue;
+                }
+
+                if (trimmed.indexOf('|') >= 0) {
+                    runPipeline(trimmed);
                 } else {
-                    Command command = parse(line);
-                    run(command);
+                    Command command = parse(trimmed);
+                    if (background) {
+                        runInBackground(command);
+                    } else {
+                        run(command);
+                    }
                 }
             }
         }
     }
+
+    // ---------- Background job support ----------
+
+    static class BackgroundJob {
+        final int jobNumber;
+        final Process process;
+        final String commandLine;
+
+        BackgroundJob(int jobNumber, Process process, String commandLine) {
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.commandLine = commandLine;
+        }
+    }
+
+    private static int nextJobNumber() {
+        Set<Integer> used = new HashSet<Integer>();
+        for (BackgroundJob job : backgroundJobs) {
+            used.add(job.jobNumber);
+        }
+        int n = 1;
+        while (used.contains(n)) {
+            n++;
+        }
+        return n;
+    }
+
+    private static void reapFinishedJobs() {
+        backgroundJobs.removeIf(job -> !job.process.isAlive());
+    }
+
+    private static void runInBackground(Command command) throws IOException {
+        String executable = findExecutable(command.command);
+        if (executable == null) {
+            String error = String.format("%s: command not found", command.command);
+            System.out.println(error);
+            return;
+        }
+
+        ProcessBuilder processBuilder = new ProcessBuilder(command.commandWithArgs);
+        processBuilder.directory(pwd.toFile());
+
+        RedirectType redirectType = command.redirectType;
+        if (redirectType != null) {
+            File file = Paths.get(command.redirectTo).toFile();
+            switch (redirectType) {
+                case stdout:
+                    processBuilder.redirectOutput(file);
+                    processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    break;
+                case stderr:
+                    processBuilder.redirectError(file);
+                    processBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    break;
+                case stdout_append:
+                    processBuilder.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+                    processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    break;
+                case stderr_append:
+                    processBuilder.redirectError(ProcessBuilder.Redirect.appendTo(file));
+                    processBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    break;
+            }
+        } else {
+            processBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        }
+
+        Process process = processBuilder.start();
+
+        int jobNumber = nextJobNumber();
+        backgroundJobs.add(new BackgroundJob(jobNumber, process, String.join(" ", command.commandWithArgs)));
+
+        System.out.println("[" + jobNumber + "] " + process.pid());
+    }
+
+    // ---------- Tab completion (unchanged) ----------
 
     private static void configureTabCompletion(LineReader lineReader) {
         KeyMap mainKeyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
