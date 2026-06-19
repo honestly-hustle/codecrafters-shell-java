@@ -94,9 +94,17 @@ public class Main {
         return n;
     }
 
-    // Checks all tracked background jobs; for each that has finished,
-    // prints the bash-style "[N]+  Done   <command>" line and removes it
-    // from the table (freeing its job number for reuse).
+    private static String padTo(String label, String status, int targetLen) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(label).append("  ").append(status);
+        int currentLen = label.length() + 2 + status.length();
+        while (currentLen < targetLen) {
+            sb.append(' ');
+            currentLen++;
+        }
+        return sb.toString();
+    }
+
     private static void announceFinishedJobs() {
         List<BackgroundJob> finished = new ArrayList<BackgroundJob>();
         for (BackgroundJob job : backgroundJobs) {
@@ -106,21 +114,16 @@ public class Main {
         }
 
         for (BackgroundJob job : finished) {
-            String label = "[" + job.jobNumber + "]+";
-            String status = "Done";
-            // Pad so the command starts at a fixed column, matching bash's job control output.
-            StringBuilder sb = new StringBuilder();
-            sb.append(label).append("  ").append(status);
-            int currentLen = label.length() + 2 + status.length();
-            int targetLen = 21; // column where command text begins
-            while (currentLen < targetLen) {
-                sb.append(' ');
-                currentLen++;
-            }
-            sb.append(job.commandLine);
-            System.out.println(sb.toString());
-
+            String line = padTo("[" + job.jobNumber + "]+", "Done", 21) + job.commandLine;
+            System.out.println(line);
             backgroundJobs.remove(job);
+        }
+    }
+
+    private static void runJobs() {
+        for (BackgroundJob job : backgroundJobs) {
+            String line = padTo("[" + job.jobNumber + "]+", "Running", 21) + job.commandLine + " &";
+            System.out.println(line);
         }
     }
 
@@ -334,7 +337,8 @@ public class Main {
         echo,
         type,
         pwd,
-        cd;
+        cd,
+        jobs;
 
         static CommandName of(String name) {
             try {
@@ -533,6 +537,9 @@ public class Main {
                 break;
             case cd:
                 runCd(command);
+                break;
+            case jobs:
+                runJobs();
                 break;
         }
     }
