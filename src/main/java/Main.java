@@ -94,6 +94,17 @@ public class Main {
         return n;
     }
 
+    private static String jobMarker(int indexFromEnd) {
+        // indexFromEnd: 0 = most recent (current job), 1 = second most recent (previous job)
+        if (indexFromEnd == 0) {
+            return "+";
+        } else if (indexFromEnd == 1) {
+            return "-";
+        } else {
+            return " ";
+        }
+    }
+
     private static String padTo(String label, String status, int targetLen) {
         StringBuilder sb = new StringBuilder();
         sb.append(label).append("  ").append(status);
@@ -106,23 +117,28 @@ public class Main {
     }
 
     private static void announceFinishedJobs() {
-        List<BackgroundJob> finished = new ArrayList<BackgroundJob>();
-        for (BackgroundJob job : backgroundJobs) {
-            if (!job.process.isAlive()) {
-                finished.add(job);
-            }
-        }
+        List<BackgroundJob> snapshot = new ArrayList<BackgroundJob>(backgroundJobs);
+        int n = snapshot.size();
 
-        for (BackgroundJob job : finished) {
-            String line = padTo("[" + job.jobNumber + "]+", "Done", 21) + job.commandLine;
-            System.out.println(line);
-            backgroundJobs.remove(job);
+        for (int i = 0; i < n; i++) {
+            BackgroundJob job = snapshot.get(i);
+            if (!job.process.isAlive()) {
+                int indexFromEnd = n - 1 - i;
+                String marker = jobMarker(indexFromEnd);
+                String line = padTo("[" + job.jobNumber + "]" + marker, "Done", 30) + job.commandLine;
+                System.out.println(line);
+                backgroundJobs.remove(job);
+            }
         }
     }
 
     private static void runJobs() {
-        for (BackgroundJob job : backgroundJobs) {
-            String line = padTo("[" + job.jobNumber + "]+", "Running", 21) + job.commandLine + " &";
+        int n = backgroundJobs.size();
+        for (int i = 0; i < n; i++) {
+            BackgroundJob job = backgroundJobs.get(i);
+            int indexFromEnd = n - 1 - i;
+            String marker = jobMarker(indexFromEnd);
+            String line = padTo("[" + job.jobNumber + "]" + marker, "Running", 30) + job.commandLine + " &";
             System.out.println(line);
         }
     }
