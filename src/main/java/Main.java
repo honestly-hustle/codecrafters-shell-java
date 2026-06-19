@@ -40,7 +40,7 @@ public class Main {
 
         while (true) {
             resetTabState();
-            reapFinishedJobs();
+            announceFinishedJobs();
             String line = lineReader.readLine(PROMPT);
             if (line != null && !line.isEmpty()) {
                 String trimmed = line.trim();
@@ -94,8 +94,34 @@ public class Main {
         return n;
     }
 
-    private static void reapFinishedJobs() {
-        backgroundJobs.removeIf(job -> !job.process.isAlive());
+    // Checks all tracked background jobs; for each that has finished,
+    // prints the bash-style "[N]+  Done   <command>" line and removes it
+    // from the table (freeing its job number for reuse).
+    private static void announceFinishedJobs() {
+        List<BackgroundJob> finished = new ArrayList<BackgroundJob>();
+        for (BackgroundJob job : backgroundJobs) {
+            if (!job.process.isAlive()) {
+                finished.add(job);
+            }
+        }
+
+        for (BackgroundJob job : finished) {
+            String label = "[" + job.jobNumber + "]+";
+            String status = "Done";
+            // Pad so the command starts at a fixed column, matching bash's job control output.
+            StringBuilder sb = new StringBuilder();
+            sb.append(label).append("  ").append(status);
+            int currentLen = label.length() + 2 + status.length();
+            int targetLen = 21; // column where command text begins
+            while (currentLen < targetLen) {
+                sb.append(' ');
+                currentLen++;
+            }
+            sb.append(job.commandLine);
+            System.out.println(sb.toString());
+
+            backgroundJobs.remove(job);
+        }
     }
 
     private static void runInBackground(Command command) throws IOException {
